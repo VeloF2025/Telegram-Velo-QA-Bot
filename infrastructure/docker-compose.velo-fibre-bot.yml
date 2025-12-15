@@ -1,0 +1,96 @@
+# Velo Fibre Bot - Production Docker Compose
+# 11-step DR Photo QA with AI verification
+#
+# Usage:
+#   docker-compose -f infrastructure/docker-compose.velo-fibre-bot.yml up -d
+#
+# Prerequisites:
+#   - boss-vps-network must exist
+#   - PostgreSQL container must be running
+#   - Claude Vision Agent should be running (optional)
+
+version: '3.8'
+
+services:
+  velo-fibre-bot:
+    image: boss-velo-fibre-bot:latest
+    container_name: velo-fibre-bot
+    restart: unless-stopped
+
+    # Network configuration
+    networks:
+      - boss-vps-network
+
+    # Environment file
+    env_file:
+      - .env
+
+    # Override environment for production
+    environment:
+      # Production settings
+      - PYTHON_ENV=production
+      - LOG_LEVEL=INFO
+      - DEBUG=false
+
+      # Database configuration
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=boss_admin
+      - POSTGRES_DB=boss_vps
+
+      # Vision agent endpoint
+      - CLAUDE_VISION_AGENT_URL=http://claude-vision-agent:5001
+
+      # Bot configuration
+      - SESSION_TIMEOUT_MINUTES=60
+      - TEST_MODE=false
+
+    # Volume mounts for persistence
+    volumes:
+      - /root/dr_photos:/app/data/dr_photos
+      - /root/dr_sessions:/app/data/dr_sessions
+      - velo-fibre-logs:/app/logs
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+    # Health check (also in Dockerfile, but docker-compose takes precedence)
+    healthcheck:
+      test: ["CMD", "python", "/app/scripts/healthcheck_velo_fibre_bot.py"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 30s
+
+    # Logging configuration with rotation
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+        labels: "service,environment"
+        tag: "{{.Name}}/{{.ID}}"
+
+    # Labels for management
+    labels:
+      - "service=velo-fibre-bot"
+      - "environment=production"
+      - "version=1.0.0"
+      - "maintainer=boss@velocityfibre.co.za"
+
+# Named volumes
+volumes:
+  velo-fibre-logs:
+    name: velo-fibre-bot-logs
+
+# External network (must exist)
+networks:
+  boss-vps-network:
+    external: true

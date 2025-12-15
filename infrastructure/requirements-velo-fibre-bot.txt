@@ -1,0 +1,29 @@
+# Velo Fibre Bot Requirements
+# Telegram DR Photo QA Bot with AI verification
+
+# Web Framework
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.5.0
+
+# HTTP Client
+httpx>=0.25.0
+
+# Database
+asyncpg>=0.29.0  # Async PostgreSQL for serial number storage
+psycopg2-binary>=2.9.9  # Legacy sync driver (keeping for compatibility)
+
+# Redis (optional - for future event bus integration)
+redis>=5.0.0
+
+# Environment
+python-dotenv>=1.0.0
+
+# Logging
+loguru>=0.7.2
+
+# Image Processing
+Pillow>=10.0.0
+
+# Data Processing (required by integrations)
+pandas>=2.0.0
